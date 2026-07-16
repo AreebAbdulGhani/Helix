@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Helix — The Living Document Mesh for Adobe Express</title>
+<meta name="description" content="Helix turns every Adobe Express document into a live node in a self-healing mesh. Document Mesh + Reconciliation Engine + Agent Swarm.">
+<meta property="og:title" content="Helix — The Living Document Mesh">
+<meta property="og:description" content="Your deck is not a file. It is a microservice with a desired state. Update the master once — fifty variants heal themselves.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%2308090c'/><g fill='none' stroke='%23a78bfa' stroke-width='7' stroke-linecap='round'><path d='M34 22c32 14 0 42 32 56M66 22C34 36 66 64 34 78'/></g></svg>">
+<style>
+  :root {
+    --bg: #08090c;
+    --panel: #10111a;
+    --line: #22242f;
+    --line-soft: #171822;
+    --text: #eaeaf2;
+    --muted: #969aad;
+    --dim: #6b7085;
+    --accent: #a78bfa;
+    --accent-ink: #0c0718;
+    --mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 66% 42% at 50% -6%, rgba(167,139,250,0.09), transparent 72%),
+      linear-gradient(var(--line-soft) 1px, transparent 1px) 0 0 / 100% 60px,
+      linear-gradient(90deg, var(--line-soft) 1px, transparent 1px) 0 0 / 60px 100%;
+    mask-image: radial-gradient(ellipse 90% 58% at 50% 0%, #000 20%, transparent 78%);
+    -webkit-mask-image: radial-gradient(ellipse 90% 58% at 50% 0%, #000 20%, transparent 78%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding: 0 28px; }
+
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 6px 13px;
+    background: rgba(255,255,255,0.015);
+  }
+  .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 0 rgba(167,139,250,0.6);
+    animation: pulse 2.6s ease-out infinite;
+  }
+  @keyframes pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(167,139,250,0.5); }
+    70%  { box-shadow: 0 0 0 7px rgba(167,139,250,0); }
+    100% { box-shadow: 0 0 0 0 rgba(167,139,250,0); }
+  }
+
+  /* ---------- Hero ---------- */
+  header { padding: 118px 0 82px; }
+
+  h1 { font-size: clamp(52px, 11vw, 92px); line-height: 0.98; letter-spacing: -0.045em; font-weight: 700; margin: 30px 0 18px; }
+  h1 .glyph { color: var(--accent); }
+
+  .tagline { font-size: clamp(19px, 3.6vw, 25px); line-height: 1.42; color: var(--muted); letter-spacing: -0.018em; max-width: 30ch; }
+  .tagline b { color: var(--text); font-weight: 600; }
+
+  .hero-sub { margin-top: 26px; max-width: 60ch; color: var(--muted); font-size: 15.5px; }
+
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 38px; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 14.5px;
+    font-weight: 550;
+    text-decoration: none;
+    padding: 11px 19px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    color: var(--text);
+    background: var(--panel);
+    transition: border-color .18s ease, background .18s ease, transform .18s ease;
+  }
+  .btn:hover { border-color: #3a3d4d; background: #171827; transform: translateY(-1px); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 650; }
+  .btn.primary:hover { background: #b9a2ff; border-color: #b9a2ff; }
+  .btn .arw { opacity: .65; }
+
+  /* ---------- Sections ---------- */
+  section { padding: 62px 0; border-top: 1px solid var(--line-soft); }
+
+  .sec-label { font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); margin-bottom: 16px; }
+
+  h2 { font-size: clamp(27px, 5vw, 34px); letter-spacing: -0.03em; line-height: 1.18; font-weight: 650; margin-bottom: 18px; }
+
+  p.body { color: var(--muted); max-width: 66ch; margin-bottom: 15px; }
+  p.body b, p.body strong { color: var(--text); font-weight: 600; }
+  .quiet { color: var(--dim); }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 30px; }
+  .card {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 22px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.022), rgba(255,255,255,0));
+  }
+  .card .k { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.13em; text-transform: uppercase; margin-bottom: 10px; color: var(--dim); }
+  .card.now { border-color: #272935; }
+  .card.now .k { color: #8f94a6; }
+  .card.next { border-color: #2c2743; box-shadow: inset 0 0 0 1px rgba(167,139,250,0.06); }
+  .card.next .k { color: var(--accent); }
+  .card h3 { font-size: 17px; font-weight: 600; letter-spacing: -0.015em; margin-bottom: 7px; }
+  .card p { font-size: 14.2px; color: var(--muted); line-height: 1.6; }
+
+  /* layers */
+  .layers { margin-top: 26px; display: flex; flex-direction: column; gap: 12px; }
+  .layer {
+    display: grid;
+    grid-template-columns: 46px 1fr;
+    gap: 18px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 22px;
+    background: var(--panel);
+    transition: border-color .18s ease, transform .18s ease;
+  }
+  .layer:hover { border-color: #3a3d4d; transform: translateY(-1px); }
+  .layer .n {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(167,139,250,0.06);
+  }
+  .layer h3 { font-size: 17.5px; font-weight: 620; letter-spacing: -0.018em; margin-bottom: 6px; }
+  .layer p { font-size: 14.6px; color: var(--muted); line-height: 1.62; margin-bottom: 10px; }
+  .layer p:last-child { margin-bottom: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 3px 8px;
+    background: rgba(255,255,255,0.02);
+  }
+
+  /* agents */
+  .agents { display: grid; grid-template-columns: repeat(auto-fit, minmax(172px, 1fr)); gap: 12px; margin-top: 28px; }
+  .agent { border: 1px solid var(--line); border-radius: 10px; padding: 18px; background: var(--panel); }
+  .agent .nm { font-size: 15.5px; font-weight: 620; letter-spacing: -0.015em; margin-bottom: 7px; }
+  .agent p { font-size: 13.4px; color: var(--muted); line-height: 1.56; }
+
+  /* status */
+  .status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(158px, 1fr)); gap: 12px; margin-top: 28px; }
+  .stat { border: 1px solid var(--line); border-radius: 10px; padding: 18px; background: var(--panel); }
+  .stat .v { font-size: 21px; font-weight: 650; letter-spacing: -0.025em; margin-bottom: 3px; }
+  .stat .l { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.11em; text-transform: uppercase; color: var(--dim); }
+  .stat .v .accent { color: var(--accent); }
+
+  footer { border-top: 1px solid var(--line-soft); padding: 54px 0 64px; }
+  .foot-mail {
+    display: inline-block;
+    font-size: clamp(21px, 4.4vw, 30px);
+    font-weight: 600;
+    letter-spacing: -0.028em;
+    text-decoration: none;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 3px;
+    transition: color .18s ease, border-color .18s ease;
+    word-break: break-word;
+  }
+  .foot-mail:hover { color: var(--accent); border-color: var(--accent); }
+  .foot-meta {
+    margin-top: 26px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--dim);
+    letter-spacing: 0.03em;
+  }
+  .foot-meta a { text-decoration: none; border-bottom: 1px solid var(--line); }
+  .foot-meta a:hover { color: var(--text); }
+
+  @media (max-width: 640px) {
+    header { padding: 78px 0 60px; }
+    section { padding: 50px 0; }
+    .split { grid-template-columns: 1fr; }
+    .layer { grid-template-columns: 1fr; gap: 12px; }
+    .layer .n { width: 34px; }
+    .cta-row .btn { flex: 1 1 auto; justify-content: center; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header>
+    <span class="tag"><span class="dot" aria-hidden="true"></span>Pre-seed · Prototype running</span>
+    <h1>Helix<span class="glyph" aria-hidden="true">.</span></h1>
+    <p class="tagline">The <b>Living Document Mesh</b> for Adobe&nbsp;Express.</p>
+    <p class="hero-sub">Your deck is not a file. It is a microservice with a desired state — bound to live data, continuously reconciled, and intelligently branched. Update the master once and fifty variants heal themselves.</p>
+
+    <div class="cta-row">
+      <a class="btn primary" href="Helix_Technical_Architecture_v1.pdf">Read the whitepaper <span class="arw" aria-hidden="true">↗</span></a>
+      <a class="btn" href="#architecture">Architecture</a>
+      <a class="btn" href="mailto:areebghani359@gmail.com">Get in touch</a>
+    </div>
+  </header>
+
+  <main>
+
+  <section id="problem">
+    <p class="sec-label">01 — The Problem</p>
+    <h2>Your deck was wrong the day you sent it.</h2>
+    <p class="body">Every document tool treats your deck as a dead file. You create it, you export it, you email it — and it sits in someone's inbox going stale while your business moves on without it.</p>
+    <p class="body">So sales reps paste prospect names into fifty near-identical decks. HR rebuilds the onboarding packet every time the brand shifts. Marketing records walkthroughs on a separate tool, then loses hours matching them back to the right slides. And nobody is checking whether the document tells a coherent story, or whether the copy sounds like your company rather than a generic robot.</p>
+    <p class="body quiet">Infrastructure solved this years ago: desired-state reconciliation, continuous deployment, branching that lets teams experiment without breaking production. Documents never got any of it. <b>That gap is Helix.</b></p>
+
+    <div class="split">
+      <div class="card now">
+        <p class="k">Today</p>
+        <h3>Copy, paste, pray</h3>
+        <p>Fifty files that were accurate once. Change the price and you open fifty decks — or you don't, and a prospect reads the old number.</p>
+      </div>
+      <div class="card next">
+        <p class="k">With Helix</p>
+        <h3>Declare, branch, reconcile</h3>
+        <p>One master, fifty living variants. Change the price once and the mesh heals every node before anyone notices it drifted.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="architecture">
+    <p class="sec-label">02 — The Architecture</p>
+    <h2>Three layers. One control loop.</h2>
+    <p class="body">Helix ports DevOps primitives into the document layer: every Express project becomes a living artifact that knows how to keep itself correct, connected, and current.</p>
+
+    <div class="layers">
+      <div class="layer">
+        <div class="n" aria-hidden="true">01</div>
+        <div>
+          <h3>Document Mesh</h3>
+          <p>A graph database where every document, slide, text block, and image is a node. Masters connect to variants through derivation edges, data bindings are live edges to external APIs, and brand voice rules are constraint nodes that propagate. It makes your portfolio queryable: <i>find every variant of the Q3 deck that mentions pricing</i>, or <i>every document still using the old logo</i>.</p>
+          <div class="chips">
+            <span class="chip">knowledge graph</span>
+            <span class="chip">derivation edges</span>
+            <span class="chip">live bindings</span>
+            <span class="chip">constraint nodes</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="layer">
+        <div class="n" aria-hidden="true">02</div>
+        <div>
+          <h3>Reconciliation Engine</h3>
+          <p>A declarative spec per document — data sources, brand constraints, narrative rules, variant logic — written in plain English. A control loop diffs desired state against the live DOM every five seconds and applies surgical patches on drift. The fix travels the derivation edges, so healing the master heals every variant. Kubernetes controllers, pointed at a deck.</p>
+          <div class="chips">
+            <span class="chip">spec.json</span>
+            <span class="chip">5s control loop</span>
+            <span class="chip">minimal diff</span>
+            <span class="chip">GitOps</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="layer">
+        <div class="n" aria-hidden="true">03</div>
+        <div>
+          <h3>Multi-Agent Swarm</h3>
+          <p>Six specialized agents on a shared message bus. They don't swap names into a template — they rewrite the narrative per recipient while holding your brand voice fixed, then reflow the layout so a longer German translation still lands. Output is fifty <b>fully editable Express pages</b>, each a live node in the mesh.</p>
+          <div class="chips">
+            <span class="chip">Narrative</span>
+            <span class="chip">Data</span>
+            <span class="chip">Brand Voice</span>
+            <span class="chip">Visual</span>
+            <span class="chip">Compliance</span>
+            <span class="chip">Recording</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="agents">
+    <p class="sec-label">03 — The Swarm</p>
+    <h2>Six agents. One story.</h2>
+    <p class="body">Each agent has one job, one failure mode, and one place to audit.</p>
+
+    <div class="agents">
+      <div class="agent">
+        <p class="nm">Narrative</p>
+        <p>Reads the deck like a story editor — persuasion arc, information density, logical flow. Flags narrative dead zones. Not a grammar checker; a rhetoric engine.</p>
+      </div>
+      <div class="agent">
+        <p class="nm">Data</p>
+        <p>Watches Salesforce, HubSpot, Google Sheets, and Notion for changes in bound sources, then publishes update events to the mesh.</p>
+      </div>
+      <div class="agent">
+        <p class="nm">Brand Voice</p>
+        <p>RAG against your approved copy and tone guidelines. Grammarly checks if a sentence is correct; this checks whether it sounds like <i>you</i>.</p>
+      </div>
+      <div class="agent">
+        <p class="nm">Visual</p>
+        <p>Reflows layout and typography when content changes, and calls Firefly for new imagery when the narrative demands it.</p>
+      </div>
+      <div class="agent">
+        <p class="nm">Compliance</p>
+        <p>Gates every mutation against legal guidelines, accessibility standards, and brand rules before it lands.</p>
+      </div>
+      <div class="agent">
+        <p class="nm">Recording</p>
+        <p>Turns one walkthrough into three artifacts: a leave-behind summary, a follow-up deck answering the questions actually asked, and a coaching report.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="rewrite">
+    <p class="sec-label">04 — Semantic Rewrite</p>
+    <h2>Stop searching for strings.</h2>
+    <p class="body">Find-and-replace fails the moment the words differ but the meaning doesn't. Helix takes an intent instead — <b>"find every place we mention the old pricing model and reframe it as a value-based conversation"</b> — resolves every semantic instance across your whole portfolio, rewrites them in your brand voice, and leaves the layout intact.</p>
+    <p class="body quiet">That is a different class of automation from a text match, and it is only possible because the mesh already knows what every node means.</p>
+  </section>
+
+  <section id="status">
+    <p class="sec-label">05 — The Status</p>
+    <h2>Prototype phase. Seeking funding for public beta.</h2>
+    <p class="body">A working proof of concept already connects an Express canvas to a Google Sheet and auto-generates three personalized variants while preserving the master layout. Built solo in Bengaluru, on the back of three shipped Express add-ons and seven years of reconciliation engines, Kubernetes clusters, and workflow platforms.</p>
+    <p class="body quiet">The grant funds turning that proof of concept into the full living mesh — reconciliation, recording intelligence, and enterprise CRM integrations.</p>
+
+    <div class="status-grid">
+      <div class="stat"><p class="v">Pre-seed</p><p class="l">Stage</p></div>
+      <div class="stat"><p class="v"><span class="accent">Sept 2026</span></p><p class="l">Public beta</p></div>
+      <div class="stat"><p class="v">3 shipped</p><p class="l">Express add-ons</p></div>
+      <div class="stat"><p class="v">Bengaluru</p><p class="l">Built solo in</p></div>
+    </div>
+  </section>
+
+  </main>
+
+  <footer>
+    <p class="sec-label">Contact</p>
+    <a class="foot-mail" href="mailto:areebghani359@gmail.com">areebghani359@gmail.com</a>
+    <div class="foot-meta">
+      <span>Areeb Abdul Ghani</span>
+      <span>Bengaluru, India</span>
+      <a href="Helix_Technical_Architecture_v1.pdf">Technical Architecture v1 (PDF)</a>
+      <span>© 2026 Helix</span>
+    </div>
+  </footer>
+
+</div>
+
+</body>
+</html>

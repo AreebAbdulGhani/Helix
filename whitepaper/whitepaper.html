@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Helix: The Living Document Mesh — Technical Architecture v1</title>
+<style>
+  @page {
+    size: A4;
+    margin: 22mm 20mm 20mm 20mm;
+    @bottom-center { content: counter(page); }
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  body {
+    font-family: "Inter", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.62;
+    color: #16181d;
+    margin: 0;
+  }
+
+  /* ---------- Cover ---------- */
+  .cover { page-break-after: always; padding-top: 34mm; }
+  .mark {
+    display: inline-block;
+    font-size: 8pt;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #5b5f6b;
+    border: 1px solid #d9dbe1;
+    border-radius: 3px;
+    padding: 4px 9px;
+  }
+  .cover h1 {
+    font-size: 34pt;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    font-weight: 700;
+    margin: 20mm 0 4mm 0;
+    color: #0b0c0f;
+  }
+  .cover .tagline {
+    font-size: 14pt;
+    font-weight: 400;
+    color: #4d525e;
+    letter-spacing: -0.01em;
+    margin: 0 0 16mm 0;
+  }
+  .rule { height: 3px; width: 64px; background: #6d47d9; border-radius: 2px; margin-bottom: 14mm; }
+  .meta-grid {
+    display: grid;
+    grid-template-columns: 34mm 1fr;
+    row-gap: 3.2mm;
+    font-size: 10pt;
+    max-width: 130mm;
+  }
+  .meta-grid dt {
+    font-weight: 600;
+    color: #6b7080;
+    font-size: 8.5pt;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding-top: 1px;
+  }
+  .meta-grid dd { margin: 0; color: #16181d; }
+  .cover-foot {
+    margin-top: 24mm;
+    padding-top: 5mm;
+    border-top: 1px solid #e6e8ec;
+    font-size: 8.5pt;
+    color: #85899a;
+  }
+
+  /* ---------- Body ---------- */
+  h2 {
+    font-size: 15pt;
+    letter-spacing: -0.015em;
+    font-weight: 700;
+    color: #0b0c0f;
+    margin: 11mm 0 3mm 0;
+    padding-bottom: 2.5mm;
+    border-bottom: 1px solid #e6e8ec;
+    page-break-after: avoid;
+  }
+  h2:first-of-type { margin-top: 0; }
+  h2 .num { color: #6d47d9; margin-right: 8px; font-variant-numeric: tabular-nums; }
+
+  h3 { font-size: 11pt; font-weight: 700; color: #1d2027; margin: 6mm 0 2mm 0; page-break-after: avoid; }
+
+  p { margin: 0 0 3.4mm 0; }
+
+  .lead {
+    font-size: 11pt;
+    color: #33373f;
+    border-left: 3px solid #6d47d9;
+    padding-left: 5mm;
+    margin-bottom: 5mm;
+  }
+
+  strong { font-weight: 650; color: #0b0c0f; }
+
+  code {
+    font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    font-size: 8.8pt;
+    background: #f4f5f7;
+    border: 1px solid #e6e8ec;
+    border-radius: 3px;
+    padding: 0.5px 4px;
+    color: #5a37c0;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9.5pt;
+    margin: 3mm 0 5mm 0;
+    page-break-inside: avoid;
+  }
+  th {
+    text-align: left;
+    font-size: 8pt;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: #6b7080;
+    font-weight: 700;
+    border-bottom: 1.5px solid #d9dbe1;
+    padding: 0 3mm 2mm 0;
+  }
+  td { padding: 2.4mm 3mm 2.4mm 0; border-bottom: 1px solid #eef0f3; vertical-align: top; }
+  td:first-child { font-weight: 600; color: #0b0c0f; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  .sub { font-weight: 400; color: #85899a; font-size: 8.5pt; }
+
+  .layer {
+    border: 1px solid #e6e8ec;
+    border-left: 3px solid #0b0c0f;
+    border-radius: 0 4px 4px 0;
+    padding: 4mm 5mm 2.5mm 5mm;
+    margin: 0 0 4mm 0;
+    page-break-inside: avoid;
+    background: #fbfbfc;
+  }
+  .layer h3 { margin-top: 0; }
+  .layer .kicker {
+    font-size: 7.5pt;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #6d47d9;
+    margin-bottom: 1mm;
+  }
+  .layer p:last-child { margin-bottom: 1.5mm; }
+
+  ol.flow { margin: 0 0 4mm 0; padding-left: 0; list-style: none; counter-reset: step; }
+  ol.flow li { counter-increment: step; position: relative; padding-left: 9mm; margin-bottom: 2.4mm; }
+  ol.flow li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0; top: 0.4mm;
+    width: 5.6mm; height: 5.6mm;
+    background: #0b0c0f;
+    color: #fff;
+    border-radius: 50%;
+    font-size: 7.5pt;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .callout {
+    background: #f7f8fa;
+    border: 1px solid #e6e8ec;
+    border-radius: 4px;
+    padding: 4mm 5mm;
+    font-size: 9.5pt;
+    margin: 0 0 5mm 0;
+    page-break-inside: avoid;
+  }
+  .callout p:last-child { margin-bottom: 0; }
+
+  .diagram {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 7.6pt;
+    line-height: 1.5;
+    background: #0b0c0f;
+    color: #e8eaee;
+    border-radius: 5px;
+    padding: 5mm;
+    margin: 0 0 5mm 0;
+    white-space: pre;
+    page-break-inside: avoid;
+    overflow: hidden;
+  }
+  .diagram .hi { color: #b49dff; }
+  .diagram .dim { color: #7f8492; }
+
+  .footer-note {
+    margin-top: 10mm;
+    padding-top: 4mm;
+    border-top: 1px solid #e6e8ec;
+    font-size: 8.5pt;
+    color: #85899a;
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<section class="cover">
+  <span class="mark">Technical Architecture &amp; System Design</span>
+  <h1>Helix</h1>
+  <p class="tagline">The Living Document Mesh for Adobe Express</p>
+  <div class="rule"></div>
+
+  <dl class="meta-grid">
+    <dt>Author</dt><dd>Areeb Abdul Ghani</dd>
+    <dt>Role</dt><dd>Solo Founder &amp; Engineer — 7 years, 3 shipped Adobe Express add-ons</dd>
+    <dt>Contact</dt><dd>areebghani359@gmail.com</dd>
+    <dt>Location</dt><dd>Bengaluru, Karnataka, India</dd>
+    <dt>Document</dt><dd>Helix_Technical_Architecture_v1</dd>
+    <dt>Date</dt><dd>July 16, 2026</dd>
+    <dt>Stage</dt><dd>Pre-seed · Working prototype · Public beta target September 2026</dd>
+  </dl>
+
+  <p class="cover-foot">Submitted in support of an application to the Adobe Fund for Design. Use case: Presentations &amp; Docs.</p>
+</section>
+
+<!-- ============ 1 ============ -->
+<h2><span class="num">1</span>Executive Summary</h2>
+
+<p class="lead">Helix is an Adobe Express add-on that implements a three-layer autonomous architecture for document lifecycle management — treating a presentation not as a file, but as a continuously reconciled node in a living mesh.</p>
+
+<p>The system consists of a <strong>Document Mesh</strong> that models presentations as nodes in a knowledge graph, a <strong>Reconciliation Engine</strong> that maintains desired-state alignment using GitOps principles, and a <strong>Multi-Agent Swarm</strong> that handles narrative analysis, data binding, variant generation, and screen recording intelligence.</p>
+
+<p>This document details the system architecture, data flows, agent behaviors, and the infrastructure required to deliver real-time document automation at scale.</p>
+
+<!-- ============ 2 ============ -->
+<h2><span class="num">2</span>The Core Engineering Problem</h2>
+
+<p>Current document tools operate on a file-based mental model. The user creates an asset, exports it, and the lifecycle ends. That model breaks down in enterprise environments where documents must remain synchronized with dynamic data sources: CRM records, pricing tables, brand guidelines.</p>
+
+<p>The cost is visible everywhere. Sales reps spend afternoons manually tweaking decks per prospect. HR rebuilds onboarding packets every time brand guidelines shift. Marketing records walkthroughs on a separate tool, then loses hours matching recordings to the right slide versions. Through all of it, nobody checks whether the document tells a coherent story, or whether the copy sounds like the company rather than a generic robot.</p>
+
+<div class="callout">
+  <p><strong>The reframe.</strong> The engineering challenge is not <em>generation</em> — generative AI has solved that. It is <strong>state management</strong>. How do we treat a presentation as a continuously reconciled software artifact rather than a static file, while preserving the creative intent and brand identity of the original design?</p>
+  <p>Infrastructure engineering answered this years ago with desired-state reconciliation, continuous deployment, and branching strategies that let teams experiment without breaking production. Helix ports those principles into the document layer.</p>
+</div>
+
+<!-- ============ 3 ============ -->
+<h2><span class="num">3</span>System Architecture</h2>
+
+<p>The architecture follows an event-driven microservices pattern with three distinct layers.</p>
+
+<div class="diagram"><span class="dim">┌──────────────────── EXTERNAL AI CLIENTS ─────────────────────┐</span>
+<span class="dim">│</span>   Claude Desktop   ·   ChatGPT   ·   Custom agent frameworks  <span class="dim">│</span>
+<span class="dim">└───────────────────────────────┬──────────────────────────────┘</span>
+                    MCP · stdio / HTTP+SSE
+<span class="dim">┌───────────────────────────────▼──────────────────────────────┐</span>
+<span class="hi">│  LAYER 1 — DOCUMENT MESH                     (graph database) │</span>
+<span class="dim">│</span>   master ──derivation──► variant ──derivation──► variant     <span class="dim">│</span>
+<span class="dim">│</span>   nodes: doc · slide · text · image                          <span class="dim">│</span>
+<span class="dim">│</span>   constraints: brand voice · legal · narrative               <span class="dim">│</span>
+<span class="dim">└───────────────────────────────┬──────────────────────────────┘</span>
+<span class="dim">┌───────────────────────────────▼──────────────────────────────┐</span>
+<span class="hi">│  LAYER 2 — RECONCILIATION ENGINE                (5s control loop)│</span>
+<span class="dim">│</span>   spec.json  ──►  diff(desired, actual)  ──►  surgical patch  <span class="dim">│</span>
+<span class="dim">│</span>       ▲                                            <span class="dim">│</span>          <span class="dim">│</span>
+<span class="dim">│</span>       <span class="dim">└──────────── drift detected ◄───────────────┘</span>          <span class="dim">│</span>
+<span class="dim">│</span>   one fix heals the master AND every derived variant         <span class="dim">│</span>
+<span class="dim">└───────────────────────────────▲──────────────────────────────┘</span>
+<span class="dim">┌───────────────────────────────┴──────────────────────────────┐</span>
+<span class="hi">│  LAYER 3 — MULTI-AGENT SWARM              (shared message bus) │</span>
+<span class="dim">│</span>  Narrative · Data · Brand Voice · Visual · Compliance         <span class="dim">│</span>
+<span class="dim">│</span>  Recording                                                    <span class="dim">│</span>
+<span class="dim">└──────────────────────────────────────────────────────────────┘</span>
+  Data plane: Salesforce · HubSpot · Google Sheets · Notion · news</div>
+
+<div class="layer">
+  <p class="kicker">Layer One</p>
+  <h3>The Document Mesh</h3>
+  <p>The Document Mesh is a graph database that models every document, slide, text block, and image as a node with typed relationships. Master documents connect to their variants via <strong>derivation edges</strong>. Data bindings are represented as live edges to external APIs. Brand voice specifications are stored as constraint nodes that propagate through the graph.</p>
+  <p>This structure makes the portfolio queryable in ways a folder of files never can be: <em>find all variants derived from the Q3 pitch deck that contain pricing mentions</em>, or <em>identify every document still using the old logo</em>.</p>
+</div>
+
+<div class="layer">
+  <p class="kicker">Layer Two</p>
+  <h3>The Reconciliation Engine</h3>
+  <p>Inspired by Kubernetes controllers, the reconciliation engine maintains a declarative specification for each document. The spec — a JSON document — defines the desired state: bound data sources, brand constraints, narrative rules, and variant logic.</p>
+  <p>A control loop running inside the add-on compares the spec against the actual DOM state every five seconds. When drift is detected — a price change in the connected CRM, a logo update in the brand system — the engine calculates a minimal diff and applies surgical updates to restore alignment. Crucially, the fix propagates through the derivation edges: you update the source of truth once, and fifty variants heal without anyone opening a slide.</p>
+</div>
+
+<div class="layer">
+  <p class="kicker">Layer Three</p>
+  <h3>The Multi-Agent Swarm</h3>
+  <p>The swarm consists of lightweight specialized agents communicating via a shared message bus. Each has one job, one failure mode, and one place to audit.</p>
+  <table>
+    <thead><tr><th>Agent</th><th>Responsibility</th></tr></thead>
+    <tbody>
+      <tr><td>Narrative</td><td>Analyzes document structure with an LLM to evaluate persuasion arcs, information density, and logical flow. Suggests structural improvements and identifies narrative dead zones. Not a grammar checker — a rhetoric engine.</td></tr>
+      <tr><td>Data</td><td>Monitors Salesforce REST, HubSpot CRM, Google Sheets, and Notion. Detects changes in bound sources and publishes update events to the mesh.</td></tr>
+      <tr><td>Brand Voice</td><td>Retrieval-augmented generation against a vector database of approved copy, tone guidelines, and past documents — so generated text sounds like the company, not a generic LLM.</td></tr>
+      <tr><td>Visual</td><td>Adjusts layout, typography, and imagery when content changes; calls Adobe Firefly to generate new visuals when the narrative demands them.</td></tr>
+      <tr><td>Compliance</td><td>Validates every proposed mutation against legal guidelines, accessibility standards, and brand rules before application.</td></tr>
+      <tr><td>Recording</td><td>Processes screen capture via speech-to-text and computer vision. Extracts talking points, measures slide dwell times, and generates derivative documents.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h3>Variant generation</h3>
+<p>On <em>Generate Variants</em>, the swarm does not swap names into a template. It rewrites the narrative per recipient while holding brand voice fixed: the Data Agent pulls the latest prospect news, the Brand Voice Agent enforces tone, the Visual Agent reflows layouts so a longer German translation or a shorter Japanese headline still lands, and the Compliance Agent gates the result. The output is fifty <strong>fully editable Express pages</strong> — never a black box — each a live node in the mesh rather than a dead export.</p>
+
+<h3>Semantic rewrite</h3>
+<p>Helix replaces find-and-replace with intent. You do not search for a string; you describe a goal — <em>find every place we mention the old pricing model and reframe it as a value-based conversation</em>. The LLM resolves meaning across every variant, rewrites in brand voice, and preserves the visual layout. Exact-match search cannot do this, because the words differ even when the meaning does not.</p>
+
+<h3>Recording intelligence</h3>
+<p>Recording lives inside the Express project, not on an external tool nobody can find. From one walkthrough the Recording Agent produces a <strong>Leave-Behind Summary</strong> for stakeholders who missed the meeting, a <strong>Follow-Up deck</strong> answering the questions actually asked, and a <strong>Coaching Report</strong> showing where delivery stumbled or repeated. A thirty-minute recording becomes three artifacts with no manual work.</p>
+
+<!-- ============ 4 ============ -->
+<h2><span class="num">4</span>Data Flow</h2>
+
+<p>A typical sales lifecycle proceeds as follows.</p>
+
+<ol class="flow">
+  <li>The <strong>Data Agent</strong> detects that a prospect's company announced new funding via a news API trigger, and publishes an event to the mesh.</li>
+  <li>The <strong>Narrative Agent</strong> retrieves the pitch spec, queries the vector database for industry context, and drafts a congratulatory opening tying the funding to the user's value proposition.</li>
+  <li>The <strong>Brand Voice Agent</strong> rewrites that copy to match the company's tone.</li>
+  <li>The <strong>Visual Agent</strong> generates a new hero image via Firefly referencing the prospect's industry.</li>
+  <li>The <strong>Compliance Agent</strong> checks that no claim violates legal guidelines.</li>
+  <li>The <strong>Reconciliation Engine</strong> applies the approved changes to the canvas and propagates them to every derived variant.</li>
+  <li>The <strong>Recording Agent</strong>, if a walkthrough was recorded, auto-generates a follow-up deck highlighting the funding mention for the prospect's stakeholders.</li>
+</ol>
+
+<!-- ============ 5 ============ -->
+<h2><span class="num">5</span>Security and Enterprise Compliance</h2>
+
+<table>
+  <thead><tr><th>Control</th><th>Implementation</th></tr></thead>
+  <tbody>
+    <tr><td>Data residency</td><td>All processing occurs in ephemeral containers. No persistent storage of client CRM data.</td></tr>
+    <tr><td>Third-party auth</td><td>OAuth 2.0 with PKCE for every integration. No long-lived secrets in the add-on runtime.</td></tr>
+    <tr><td>Agent authority</td><td>The MCP server implements capability-based access control: external AI agents reach only the resources the user explicitly grants.</td></tr>
+    <tr><td>Audit</td><td>Document history and audit trails encrypted at rest.</td></tr>
+    <tr><td>Human gate</td><td>Every variant is an editable Express page and every mutation surfaces for review. Autonomy is opt-in per rule.</td></tr>
+    <tr><td>Certification</td><td>SOC 2 Type II targeted for Q4 2026.</td></tr>
+  </tbody>
+</table>
+
+<!-- ============ 6 ============ -->
+<h2><span class="num">6</span>Implementation Roadmap</h2>
+
+<table>
+  <thead><tr><th>Phase</th><th>Scope</th></tr></thead>
+  <tbody>
+    <tr><td>Phase One<br><span class="sub">Month One</span></td><td>Document Mesh builder for single-page documents. Basic Reconciliation Engine with two data source connectors (Google Sheets, Salesforce). Narrative Agent MVP.</td></tr>
+    <tr><td>Phase Two<br><span class="sub">Month Two</span></td><td>Full multi-agent swarm with variant generation. Brand Voice Agent. Visual Agent with Firefly integration. Screen recording intelligence. Public beta release.</td></tr>
+    <tr><td>Phase Three<br><span class="sub">Post-grant</span></td><td>Enterprise compliance dashboards, semantic bulk rewrite, custom agent training, and team-wide mesh management.</td></tr>
+  </tbody>
+</table>
+
+<div class="callout">
+  <p><strong>Current status.</strong> A working proof of concept connects an Express canvas to a Google Sheet and auto-generates three personalized variants while preserving the master layout. The grant funds turning that into the full living mesh — reconciliation, screen recording intelligence, and enterprise CRM integrations.</p>
+</div>
+
+<!-- ============ 7 ============ -->
+<h2><span class="num">7</span>Business Impact</h2>
+
+<p>This architecture directly supports Adobe's Content Supply Chain strategy by automating the variant generation, brand compliance, and distribution phases that currently require manual designer and copywriter hours.</p>
+
+<p>By implementing the Model Context Protocol inside the add-on, Helix makes Express documents addressable by external AI agents. A sales manager in Claude Desktop can ask their assistant to prepare a deck for a named prospect; the agent opens the Express project, reads the narrative state, modifies text from live Salesforce data, and saves — without the user touching Express. That interoperability does not exist in the creative tool market today, and it positions Express as the default document layer in the emerging agent ecosystem.</p>
+
+<p>Every document mutation triggered by the swarm is a potential <strong>Firefly credit consumption event</strong>, creating a direct revenue correlation between Helix adoption and Adobe's generative AI line. And the strategic effect is <strong>enterprise stickiness</strong>: once sales workflows, HR sequences, brand voice rules, and campaign data live inside Helix on Express, migrating to Canva or Google Slides means abandoning the mesh that keeps every document correct. It makes Express relevant to the millions of business users in PowerPoint and Google Slides who need data integration, version control, and bulk automation more than artistic freedom.</p>
+
+<h3>Business model</h3>
+<table>
+  <thead><tr><th>Tier</th><th>Includes</th></tr></thead>
+  <tbody>
+    <tr><td>Free</td><td>Two data sources, up to five variants per master, basic narrative analysis and brand voice grammar checking. Every freelancer and student experiences living documents unpaid — and still consumes Firefly credits.</td></tr>
+    <tr><td>Pro<br><span class="sub">$30–50 / user / mo</span></td><td>Unlimited data sources and variants, GitOps reconciliation engine, semantic bulk rewrite, screen recording intelligence.</td></tr>
+    <tr><td>Enterprise<br><span class="sub">Per seat, volume</span></td><td>Team-wide mesh management, deep Salesforce and HubSpot integration, audit trails, custom brand voice training, and MCP host mode for external AI assistants.</td></tr>
+  </tbody>
+</table>
+<p>The ROI is immediate: if Helix saves a sales rep three hours a week on personalization at $60/hour, it pays for itself in the first week.</p>
+
+<!-- ============ 8 ============ -->
+<h2><span class="num">8</span>Why This Is Hard to Copy</h2>
+
+<p>Existing tools fall into three categories, and none reach this. <strong>Static tools</strong> — PowerPoint, Google Slides, Canva — make beautiful files that are dead on arrival: no data binding, no reconciliation, no variant management. They are file systems, not document systems. <strong>AI generators</strong> — Gamma, Tome — are black boxes: hard to edit into your brand voice, impossible to wire to your CRM, static the moment reality changes. They generate endpoints, not ecosystems. <strong>Productivity tools</strong> — Notion, Coda — have databases and links but are not design tools; you cannot build a persuasive deck with real typography there, and a recording will never become follow-up collateral.</p>
+
+<p>The moat is an intersection of skills that rarely co-occur. Building a reconciliation engine that traverses the Express document tree, compares it against a declarative spec, and applies surgical updates without breaking creative intent requires deep knowledge of <em>both</em> the Express SDK internals and distributed systems architecture. This author has shipped three Express add-ons and spent years running Kubernetes clusters and building workflow and template engines for a no-code platform. A pure frontend developer would not reach for reconciliation patterns; a pure DevOps engineer would not manipulate the Express node tree safely. That intersection is the reason this is buildable now.</p>
+
+<p class="footer-note">Helix — The Living Document Mesh · Areeb Abdul Ghani · areebghani359@gmail.com · Bengaluru, India · July 16, 2026</p>
+
+</body>
+</html>
